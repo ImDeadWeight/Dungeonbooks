@@ -6,6 +6,7 @@
 import { create } from 'zustand';
 import type { FormatId } from 'campaign-link/formats/formatIds';
 import type { Id } from '../domain/ids';
+import type { ReferenceKind } from '../domain/reference/types';
 import type { TransferFile } from '../domain/transfer/types';
 import { isPhoneLayout } from '../../platform';
 
@@ -29,6 +30,11 @@ export type Modal =
   | { type: 'compendium' }
   | { type: 'conditions' }
   | { type: 'editCondition'; conditionId: Id | null }
+  /** Spells and class features; opens on the given format (default: the open encounter's, else the last one used). */
+  | { type: 'reference'; formatId?: FormatId; kind?: ReferenceKind }
+  /** Every entry of the format with this name (a nameKey), as linked from a stat block. */
+  | { type: 'referenceEntry'; formatId: FormatId; nameKey: string }
+  | { type: 'editReference'; entryId: Id | null; formatId: FormatId; kind: ReferenceKind }
   | { type: 'editCharacter'; templateId: Id | null; defaultFormatId?: FormatId | null }
   | { type: 'addToEncounter'; encounterId: Id }
   | { type: 'editTreeItem'; kind: 'area' | 'encounter'; id: Id }

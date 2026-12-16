@@ -31,6 +31,12 @@ Dungeon Books is compatible with fifth edition. The creature data was converted 
 > COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
 > OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+## Spells and class features
+
+The spells and class features in `public/reference/` are open game content, under the same notices as the compendium
+creatures above: `srd-5.1.json` is from the SRD 5.1 and `srd-5.2.1.json` from the SRD 5.2.1. The data was converted (by
+`scripts/reference/`) from the 5e-bits 5e-database, used under the MIT License quoted above.
+
 ## Encounter difficulty
 
 The 5e ratings use the XP Budget per Character and Experience Points by Challenge Rating tables from the System

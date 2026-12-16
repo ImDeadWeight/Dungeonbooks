@@ -46,6 +46,7 @@ pub fn run() {
             })
             .invoke_handler(tauri::generate_handler![
                 network::local_ipv4,
+                network::resolve_ipv4,
                 mcp::mcp_attach,
                 mcp::mcp_reply,
                 mcp::ai_connection_status,
@@ -54,12 +55,13 @@ pub fn run() {
                 image_file::read_image_file,
             ]);
     }
-    // Mobile has no AI connection server, only the network lookup, and Android updates by installing
+    // Mobile has no AI connection server, only the network lookups, and Android updates by installing
     // the release's APK.
     #[cfg(target_os = "android")]
     {
         builder = builder.plugin(apk_update::init()).invoke_handler(tauri::generate_handler![
             network::local_ipv4,
+            network::resolve_ipv4,
             apk_update::apk_update_download,
             apk_update::apk_update_can_install,
             apk_update::apk_update_open_settings,
@@ -68,7 +70,7 @@ pub fn run() {
     }
     #[cfg(target_os = "ios")]
     {
-        builder = builder.invoke_handler(tauri::generate_handler![network::local_ipv4]);
+        builder = builder.invoke_handler(tauri::generate_handler![network::local_ipv4, network::resolve_ipv4]);
     }
     builder
         .plugin(tauri_plugin_fs::init())

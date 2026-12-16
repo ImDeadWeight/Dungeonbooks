@@ -9,6 +9,9 @@ import { ConditionEditor } from './conditions/ConditionEditor';
 import { ConditionLibrary } from './conditions/ConditionLibrary';
 import { AddToEncounter } from './create/AddToEncounter';
 import { CreateScreen } from './create/CreateScreen';
+import { ReferenceEditor } from './reference/ReferenceEditor';
+import { ReferenceEntryPopup } from './reference/ReferenceEntryPopup';
+import { ReferenceLibrary } from './reference/ReferenceLibrary';
 import { EditTreeItem } from './sidebar/EditTreeItem';
 import { ImportPreview } from './transfer/ImportPreview';
 
@@ -25,6 +28,12 @@ function render(m: Modal) {
       return <ConditionLibrary />;
     case 'editCondition':
       return <ConditionEditor conditionId={m.conditionId} />;
+    case 'reference':
+      return <ReferenceLibrary formatId={m.formatId} kind={m.kind} />;
+    case 'referenceEntry':
+      return <ReferenceEntryPopup formatId={m.formatId} nameKey={m.nameKey} />;
+    case 'editReference':
+      return <ReferenceEditor entryId={m.entryId} formatId={m.formatId} kind={m.kind} />;
     case 'editCharacter':
       return <EditCharacterModal templateId={m.templateId} defaultFormatId={m.defaultFormatId ?? null} />;
     case 'addToEncounter':

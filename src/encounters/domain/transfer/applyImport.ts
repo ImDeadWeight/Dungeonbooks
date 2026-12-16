@@ -9,6 +9,7 @@ import type { CustomCondition } from '../conditions';
 import { newId, type Id } from '../ids';
 import { normalizeAreas } from '../library/tree';
 import type { Area, Campaign, Encounter } from '../library/types';
+import { nameKey, type CustomReferenceEntry } from '../reference/types';
 import { copiedItems, itemKey, type ImportPlan, type ItemType, type Resolution } from './plan';
 import type { AppData, BundleEncounter, TransferFile } from './types';
 
@@ -53,7 +54,7 @@ const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().t
  * Merges an import into the app data. New items are added; identical ones
  * skipped; conflicts follow the user's choice (unchosen = keep mine). Copies
  * get fresh ids and every reference inside the file is rewritten to match.
- * Tags and custom conditions merge by name.
+ * Tags, custom conditions, spells and class features merge by name.
  */
 export function applyImport(
   state: AppData,
@@ -121,6 +122,15 @@ export function applyImport(
     conditionMap.set(c.id, match?.id ?? c.id);
   }
 
+  // Custom spells and class features: same id, or same format, kind and name, means "already have it".
+  const customReference: CustomReferenceEntry[] = [...state.customReference];
+  for (const e of b.customReference) {
+    const match = customReference.some(
+      (x) => x.id === e.id || (x.formatId === e.formatId && x.kind === e.kind && nameKey(x.name) === nameKey(e.name)),
+    );
+    if (!match) customReference.push(e);
+  }
+
   const bundleCampaignIds = new Set(b.campaigns.map((c) => c.id));
   // lore(): a character's notes page, following its campaign when the notes came along.
   const lore = (t: CharacterTemplate): Pick<CharacterTemplate, 'lore'> =>
@@ -171,5 +181,5 @@ export function applyImport(
     })),
   }));
 
-  return { data: { campaigns, areas, encounters, templates, tags, customConditions }, summary, finalId };
+  return { data: { campaigns, areas, encounters, templates, tags, customConditions, customReference }, summary, finalId };
 }

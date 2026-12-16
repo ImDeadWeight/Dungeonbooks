@@ -1,6 +1,7 @@
 /**
  * @file Validating readers for each entity in an export file (tags,
- * conditions, characters, combatants, encounters, areas, campaigns). Each
+ * conditions, spells and class features, characters, combatants, encounters,
+ * areas, campaigns). Each
  * one turns untrusted JSON into a typed object or fails with the field path.
  */
 import type { CharacterTemplate, LoreRef, Tag } from '../characters';
@@ -11,6 +12,7 @@ import type { FormatId } from 'campaign-link/formats/formatIds';
 import { FORMATS } from 'campaign-link/formats/registry';
 import { LEGACY_FORMAT_ID } from '../library/upgrade';
 import type { Area, Campaign } from '../library/types';
+import { MAX_SPELL_LEVEL, type CustomReferenceEntry } from '../reference/types';
 import type { BundleEncounter } from './types';
 import {
   fail,
@@ -57,6 +59,55 @@ export function readCustomCondition(v: unknown, path: string): CustomCondition {
     // Only present for formats with valued conditions; kept absent otherwise so backups stay exact.
     ...(o.valued !== undefined && { valued: readBool(o.valued, `${path}.valued`) }),
     ...(o.dropsEachTurn !== undefined && { dropsEachTurn: readBool(o.dropsEachTurn, `${path}.dropsEachTurn`) }),
+  };
+}
+
+/** Longest rules text a custom spell or class feature may carry. */
+const MAX_RULES_TEXT = 20000;
+
+/** Reads a custom spell or class feature. */
+export function readCustomReferenceEntry(v: unknown, path: string): CustomReferenceEntry {
+  const o = readObject(v, path);
+  const base = {
+    id: readId(o.id, `${path}.id`),
+    name: readName(o.name, `${path}.name`),
+    formatId: readOneOf(o.formatId, `${path}.formatId`, FORMAT_IDS),
+    text: readString(o.text, `${path}.text`, MAX_RULES_TEXT),
+  };
+  // short(): a one-line field such as the range.
+  const short = (key: string) => readString(o[key], `${path}.${key}`, 200);
+  if (readOneOf(o.kind, `${path}.kind`, ['spell', 'feature'] as const) === 'spell') {
+    return {
+      ...base,
+      kind: 'spell',
+      level: readInt(o.level, `${path}.level`, 0, MAX_SPELL_LEVEL),
+      school: short('school'),
+      castingTime: short('castingTime'),
+      range: short('range'),
+      components: readString(o.components, `${path}.components`, 1000),
+      duration: short('duration'),
+      concentration: readBool(o.concentration, `${path}.concentration`),
+      ritual: readBool(o.ritual, `${path}.ritual`),
+      classes: readArray(o.classes, `${path}.classes`, (x, p) => readString(x, p, 100), 50),
+      higherLevel: readString(o.higherLevel, `${path}.higherLevel`, MAX_RULES_TEXT),
+    };
+  }
+  return {
+    ...base,
+    kind: 'feature',
+    sources: readArray(
+      o.sources,
+      `${path}.sources`,
+      (x, p) => {
+        const s = readObject(x, p);
+        return {
+          className: readString(s.className, `${p}.className`, 100),
+          subclass: readString(s.subclass, `${p}.subclass`, 100),
+          level: readInt(s.level, `${p}.level`, 0, 30),
+        };
+      },
+      50,
+    ),
   };
 }
 

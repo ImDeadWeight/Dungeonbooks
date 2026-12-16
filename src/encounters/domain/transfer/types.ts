@@ -5,6 +5,7 @@
 import type { CharacterTemplate, Tag } from '../characters';
 import type { CustomCondition } from '../conditions';
 import type { Area, Campaign, Encounter, Library } from '../library/types';
+import type { CustomReferenceEntry } from '../reference/types';
 
 /** Marks a JSON file as an Encounters export. */
 export const TRANSFER_APP = 'encounters';
@@ -33,6 +34,8 @@ export interface Bundle {
   templates: CharacterTemplate[];
   tags: Tag[];
   customConditions: CustomCondition[];
+  /** Custom spells and class features. Full backups only; absent from older files. */
+  customReference: CustomReferenceEntry[];
 }
 
 /** The JSON written to an .encounters.json file. */
@@ -50,9 +53,10 @@ export interface AppData extends Library {
   templates: CharacterTemplate[];
   tags: Tag[];
   customConditions: CustomCondition[];
+  customReference: CustomReferenceEntry[];
 }
 
 /** A bundle with nothing in it. */
 export function emptyBundle(): Bundle {
-  return { campaigns: [], areas: [], encounters: [], templates: [], tags: [], customConditions: [] };
+  return { campaigns: [], areas: [], encounters: [], templates: [], tags: [], customConditions: [], customReference: [] };
 }

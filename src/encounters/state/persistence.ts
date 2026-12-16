@@ -1,7 +1,8 @@
 /**
  * @file Connects the stores to saved files: loads library.json,
- * characters.json and conditions.json at startup (upgrading older data),
- * then saves each one shortly after its store changes. Load after the
+ * characters.json, conditions.json and reference.json (custom spells and
+ * class features) at startup (upgrading older data), then saves each one
+ * shortly after its store changes. Load after the
  * campaign list.
  */
 import { upgradeCustomCondition, type LegacyCustomCondition } from '../domain/conditionDefaults';
@@ -10,8 +11,10 @@ import { adoptOrphans, normalizeAreas } from '../domain/library/tree';
 import { upgradeEncounters } from '../domain/library/upgrade';
 import { emptyLibrary, type Area } from '../domain/library/types';
 import { loadDocument, saveDocument } from '../storage/documents';
+import type { CustomReferenceEntry } from '../domain/reference/types';
 import { useCharacters } from './characterStore';
 import { useLibrary } from './libraryStore';
+import { useReference } from './referenceStore';
 import { useUi } from './uiStore';
 
 /** Wait this long after the last change before writing, so bursts of edits save once. */
@@ -32,12 +35,13 @@ function debouncedSaver<T>(name: string, snapshot: () => T) {
 
 /** Loads every document, then saves each store back whenever it changes. */
 export async function startPersistence(): Promise<void> {
-  const [library, characters, conditions] = await Promise.all([
+  const [library, characters, conditions, reference] = await Promise.all([
     loadDocument('library', emptyLibrary),
     loadDocument('characters', () => ({ templates: [], tags: [] })),
     loadDocument('conditions', () => ({ custom: [] })),
+    loadDocument('reference', () => ({ custom: [] as CustomReferenceEntry[] })),
   ]);
-  for (const r of [library, characters, conditions]) {
+  for (const r of [library, characters, conditions, reference]) {
     if (r.warning) useUi.getState().notify('error', r.warning);
   }
 
@@ -62,6 +66,7 @@ export async function startPersistence(): Promise<void> {
     tags: characters.data.tags,
     customConditions,
   });
+  useReference.getState().replaceCustom(reference.data.custom);
 
   const saveLibrary = debouncedSaver('library', () => {
     const { areas, encounters } = useLibrary.getState();
@@ -77,5 +82,9 @@ export async function startPersistence(): Promise<void> {
   useCharacters.subscribe((s, prev) => {
     if (s.templates !== prev.templates || s.tags !== prev.tags) saveCharacters();
     if (s.customConditions !== prev.customConditions) saveConditions();
+  });
+  const saveReference = debouncedSaver('reference', () => ({ custom: useReference.getState().custom }));
+  useReference.subscribe((s, prev) => {
+    if (s.custom !== prev.custom) saveReference();
   });
 }

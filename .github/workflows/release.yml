@@ -1,4 +1,6 @@
-# Cuts a release every time CI passes on main, so pushing code is all it takes for installed copies to update:
+# Cuts a release when started by hand (Actions -> Release -> Run workflow, on main). Pushing to main doesn't release.
+#   0. check   - CI must have passed on the commit being released (main as it is), so a commit that fails its tests
+#                never reaches anyone's update notice. "Release even if CI hasn't passed" skips the check.
 #   1. version - picks the version: the next patch (0.3.1 -> 0.3.2), or the version in the code as it is if that one has
 #                no tag yet (a hand bump to 0.4.0 is released as 0.4.0). A bump is committed to main as "Version X.Y.Z";
 #                either way the tag vX.Y.Z is pushed.
@@ -11,24 +13,22 @@
 #                read releases/latest/download/latest.json, which skips drafts and prereleases, so they see the new
 #                version only here, once every platform is up.
 #
-# It waits for CI rather than running on the push itself, so a commit that fails its tests never reaches anyone's
-# update notice. Only the commit CI tested is released: if main has moved on since, this run stands down and the CI run
-# for the newer commit releases it. A push that changes nothing but Markdown is not released.
+# When nothing but Markdown has changed since the last release, the run stands down.
 #
 # The bump commit and tag are pushed with GITHUB_TOKEN, and pushes made with that token don't trigger workflows, so
-# they set off neither CI nor this workflow again.
+# the bump commit doesn't set off CI.
 #
 # A failed build leaves a tag with a draft release. Recover with "Re-run failed jobs" (which keeps the version job's
 # outputs), never "Re-run all jobs" (which would see the tag and bump again, skipping a number).
 name: Release
 
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [main]
-  # Manual escape hatch: release main as it is, without waiting for CI.
   workflow_dispatch:
+    inputs:
+      skip_ci_check:
+        description: "Release even if CI hasn't passed on this commit"
+        type: boolean
+        default: false
 
 # One release at a time. GitHub keeps only the newest pending run per group, which is the one to keep: it has
 # everything the cancelled ones had.
@@ -45,37 +45,54 @@ env:
 jobs:
   version:
     name: Pick the version and tag it
-    # CI also runs on pull requests; only a passing run on a push to main releases.
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # To read whether CI passed on the commit.
+      actions: read
     outputs:
       release: ${{ steps.result.outputs.release }}
       version: ${{ steps.plan.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
 
+      - name: Check that this is main and CI passed on it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SKIP_CI_CHECK: ${{ inputs.skip_ci_check }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Releases are made from main; this run was started on $GITHUB_REF"
+            exit 1
+          fi
+          if [ "$SKIP_CI_CHECK" = "true" ]; then
+            echo "::warning::Releasing $GITHUB_SHA without checking CI, as asked"
+            exit 0
+          fi
+          # The newest CI run on this exact commit (the push to main, or a manual run).
+          ci=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&per_page=1" \
+            --jq '.workflow_runs[0] | select(. != null) | "\(.status) \(.conclusion)"')
+          skip='or tick "Release even if CI hasn'"'"'t passed"'
+          case "$ci" in
+            "completed success") echo "CI passed on $GITHUB_SHA" ;;
+            "") echo "::error::CI hasn't run on $GITHUB_SHA. Run CI on main first, $skip."; exit 1 ;;
+            completed*) echo "::error::CI didn't pass on $GITHUB_SHA ($ci). Fix main first, $skip."; exit 1 ;;
+            *) echo "::error::CI is still running on $GITHUB_SHA ($ci). Release once it has passed."; exit 1 ;;
+          esac
+
       - name: Pick the version
         id: plan
-        env:
-          TESTED: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
           stand_down() { echo "::notice::$1"; echo "release=false" >> "$GITHUB_OUTPUT"; exit 0; }
-
-          if [ -n "${TESTED:-}" ] && [ "$(git rev-parse origin/main)" != "$TESTED" ]; then
-            stand_down "main has moved on since CI tested $TESTED; the run for the newer commit releases it"
-          fi
 
           current=$(node -p "require('./package.json').version")
           conf=$(node -p "require('./src-tauri/tauri.conf.json').version")

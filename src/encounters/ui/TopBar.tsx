@@ -1,9 +1,10 @@
 /**
  * @file The top application bar: the tab switch, the campaign menu, then
- * Import, Backup, Characters, Conditions, Connect AI and Settings buttons. On
- * desktop it is also the window title bar.
+ * Import, Backup, Characters, Conditions, Spells (the spell and class feature
+ * reference), Connect AI and Settings buttons. On desktop it is also the
+ * window title bar.
  */
-import { Download, Users } from 'lucide-react';
+import { Download, Sparkles, Users } from 'lucide-react';
 import { hasCustomTitleBar } from '../../platform';
 import { exportItems } from '../state/transferActions';
 import { useUi } from '../state/uiStore';
@@ -14,6 +15,12 @@ import { CampaignMenu } from '../../shell/CampaignMenu';
 import { TabSwitcher } from '../../shell/TabSwitcher';
 import { WindowControls } from '../../shell/WindowControls';
 import { HealingIcon } from './common/HealingIcon';
+
+/** Opens the spell and class feature reference, unless it's already the top dialog. */
+export function openReference() {
+  const { modals, openModal } = useUi.getState();
+  if (modals[modals.length - 1]?.type !== 'reference') openModal({ type: 'reference' });
+}
 
 /** Decided once at startup: draw window controls and drag regions? */
 const customTitleBar = hasCustomTitleBar();
@@ -40,6 +47,9 @@ export function TopBar() {
       </button>
       <button title="Create and edit conditions" onClick={() => openModal({ type: 'conditions' })}>
         <HealingIcon size={16} /> Conditions
+      </button>
+      <button title="Look up a spell or class feature (Ctrl+K)" onClick={openReference}>
+        <Sparkles size={16} /> Spells
       </button>
       <AiConnectButton />
       <SettingsButton />

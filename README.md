@@ -25,6 +25,16 @@ allies); until an encounter has PCs, the campaign's usual party (in its settings
 `public/compendium/`, built by `npx vite-node scripts/compendium/build.ts -- <folder>` from the 5e-bits data; the
 licence notices are in [NOTICE.md](NOTICE.md).
 
+**Spells and class features.** **Spells** in the Encounters top bar, or **Ctrl+K** (Cmd+K on a Mac) anywhere in the
+tab, opens a quick reference: every SRD spell, cantrips included, and every SRD class and subclass feature, for 5e
+(2014: SRD 5.1) and 5e (2024: SRD 5.2.1). Search by name (or rules text), filter by spell level and class, and open a
+row for its full text. **New spell** and **New feature** add your own, per game system, like custom conditions;
+they are shared by every campaign and travel in full backups. In a stat block, trait and action names that are a spell
+or class feature (Evasion, Fireball) and the spells in a Spellcasting entry are links that open the entry in a popup;
+elsewhere in the text only spell names that can't be ordinary words link ("magic missile", "casts Shield"). The
+entries live in `public/reference/`, built by `npx vite-node scripts/reference/build.ts -- <folder>` from the 5e-bits
+data.
+
 **Linking notes.** Mentions of another page's title or aliases (the page's **Also called** field, comma-separated)
 get a dotted underline and a link button; plurals count ("Veilstrands"). The first time a page's exact name is typed
 on a page it links by itself once a space or punctuation follows; **Backspace** straight after takes the link off.
@@ -80,7 +90,9 @@ the dialog gives the setup to paste:
 servers to connect to: Ollama, LM Studio, llama.cpp, Jan, KoboldCpp, text-generation-webui, vLLM and Redstart Nest on
 this computer (by their usual ports), and on the local network Redstart Nest (by its beacon on port 8765) and Ollama or
 LM Studio shared to the network; a phone looks on the network. Servers can also be added by address, and Claude or GPT
-used with an Anthropic or OpenAI API key (paid per use). Reading and searching happen straight away; each change waits
+used with an Anthropic or OpenAI API key (paid per use). A Nest serving HTTPS is reached at its `https://` name
+(the beacon's `origin`), but only when that name resolves to the machine that answered, as Nest's connector contract
+asks; a connection saved at its old plain address moves there, sign-in and all, the next time Models finds it. Reading and searching happen straight away; each change waits
 for Allow or Skip unless allowed for the whole chat, and shows Undo once made. Chats, connections and keys are saved on the device.
 
 **Updates.** The desktop app checks GitHub Releases for a new version a few seconds after it starts and, when one is
@@ -136,8 +148,8 @@ Open Anyway). Data is under `~/Library/Application Support/com.dungeonbooks.app/
 
 ### Releases
 
-Push to `main` (directly or by merging a pull request) and a release follows once CI passes; there's nothing to bump or
-tag by hand. `.github/workflows/release.yml`:
+Releases are made by hand: once CI has passed on `main`, open **Actions → Release → Run workflow** and run it on `main`.
+Pushing or merging to `main` doesn't release, and there's nothing to bump or tag by hand. `.github/workflows/release.yml`:
 
 1. bumps the patch version (0.3.1 → 0.3.2) in `package.json`, `package-lock.json`, `src-tauri/tauri.conf.json`,
    `src-tauri/Cargo.toml` and `src-tauri/Cargo.lock`, commits that to `main` as "Version 0.3.2", and tags it `v0.3.2`.
@@ -147,8 +159,9 @@ tag by hand. `.github/workflows/release.yml`:
 3. publishes the release, with the commits since the previous one as its notes. Installed copies offer the update from
    then on (they read `https://github.com/ImDeadWeight/Dungeonbooks/releases/latest/download/latest.json`).
 
-Only the commit CI tested is released: if more was pushed meanwhile, that push's own CI run releases it. A push that
-changes only Markdown files isn't released. **Actions → Release → Run workflow** releases `main` without waiting for CI.
+The run stops unless CI passed on that exact commit (still running, failed, or never run all stop it); tick **Release
+even if CI hasn't passed** to release anyway. It only runs on `main`, and does nothing when only Markdown files changed
+since the last release.
 Pull after a release, since the bump commit lands on `main`. If a build fails, use **Re-run failed jobs** on that run,
 not **Re-run all jobs**, which would bump the version again.
 
@@ -247,7 +260,8 @@ Saved as JSON under `%APPDATA%\com.dungeonbooks.app\data\`:
 - `assistant\`: `settings.json` (connected model servers, with their keys or sign-in tokens), `chats.json`.
 - `shared\`: `campaigns.json` (every campaign's name and default format, and which is open), `view.json` (which tab
   was showing), `copied-from-old-apps.json`.
-- `encounters\`: `library.json` (every campaign's areas and encounters), `characters.json`, `conditions.json`.
+- `encounters\`: `library.json` (every campaign's areas and encounters), `characters.json`, `conditions.json`,
+  `reference.json` (custom spells and class features).
 - `lorekeeper\`: `notebook-<campaign id>.json` (a campaign's notes), `view.json` (folded folders per campaign),
   `ai-changes-<campaign id>.json` (the last 100 AI changes, for undo), `images\<campaign id>\` (pictures, named by
   content hash; ones nothing uses are deleted when the campaign opens).
