@@ -1,15 +1,16 @@
 /**
- * @file One spell or class feature: its name, what kind of entry it is, the
+ * @file One spell, class feature or species trait: its name, what kind of entry it is, the
  * casting details for a spell, and its rules text. Custom entries get edit
  * and delete buttons.
  */
 import { Pencil, Trash2 } from 'lucide-react';
-import { featureSourcesLabel, spellDuration, spellSubtitle, type ReferenceEntry, type SpellEntry } from '../../domain/reference/types';
+import { featureSourcesLabel, spellDuration, spellSubtitle, traitSourcesLabel, type ReferenceEntry, type SpellEntry } from '../../domain/reference/types';
 import { RulesText } from './RulesText';
 
-/** The line under the name: "3rd-level evocation" or "Fighter 5 · Ranger 5". */
+/** The line under the name: "3rd-level evocation", "Fighter 5 · Ranger 5" or "Dwarf · Elf (Drow)". */
 export function entrySubtitle(e: ReferenceEntry): string {
-  return e.kind === 'spell' ? spellSubtitle(e) : featureSourcesLabel(e.sources);
+  if (e.kind === 'spell') return spellSubtitle(e);
+  return e.kind === 'trait' ? traitSourcesLabel(e.sources) : featureSourcesLabel(e.sources);
 }
 
 /** Casting time, range, components, duration and classes. */
@@ -45,7 +46,7 @@ interface Props {
   hideName?: boolean;
 }
 
-/** A spell or class feature in full. */
+/** A spell, class feature or species trait in full. */
 export function ReferenceEntryView({ entry: e, onEdit, onDelete, hideName }: Props) {
   return (
     <article className="reference-entry">

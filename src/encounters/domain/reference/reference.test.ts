@@ -2,7 +2,15 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildLinkIndex, findReferenceLinks, type TextSegment } from './links';
 import { searchReference } from './search';
-import { featureSourcesLabel, REFERENCE_FILES, spellDuration, spellSubtitle, type ReferenceEntry, type ReferenceFile } from './types';
+import {
+  featureSourcesLabel,
+  REFERENCE_FILES,
+  spellDuration,
+  spellSubtitle,
+  traitSourcesLabel,
+  type ReferenceEntry,
+  type ReferenceFile,
+} from './types';
 
 /** A built reference file from public/reference/ (tests run from the repo root). */
 const file = (name: string) => JSON.parse(readFileSync(`public/reference/${name}`, 'utf8')) as ReferenceFile;
@@ -24,6 +32,29 @@ describe('SRD data', () => {
     expect(srd2024.features.some((f) => f.name === 'Rage')).toBe(true);
   });
 
+  it('has the species traits, each under every species (and lineage) that has it', () => {
+    const relentless = srd2014.traits.find((t) => t.name === 'Relentless Endurance')!;
+    expect(traitSourcesLabel(relentless.sources)).toBe('Half-Orc');
+    expect(srd2014.traits.find((t) => t.name === 'Savage Attacks')).toBeDefined();
+    expect(traitSourcesLabel(srd2014.traits.find((t) => t.name === 'Darkvision')!.sources)).toBe('Dwarf · Elf · Gnome · Half-Elf · Half-Orc · Tiefling');
+    expect(traitSourcesLabel(srd2014.traits.find((t) => t.name === 'Dwarven Toughness')!.sources)).toBe('Dwarf (Hill Dwarf)');
+    expect(traitSourcesLabel(srd2024.traits.find((t) => t.name === 'Relentless Endurance')!.sources)).toBe('Orc');
+    expect(traitSourcesLabel(srd2024.traits.find((t) => t.name === 'Darkvision (120 ft.)')!.sources)).toBe('Dwarf · Elf (Drow) · Orc');
+  });
+
+  it('leaves out traits that only repeat another trait or name a spell', () => {
+    expect(srd2014.traits.some((t) => t.name === 'Draconic Ancestry (Black)')).toBe(false);
+    const spellNames = new Set(srd2024.spells.map((s) => s.name));
+    expect(srd2024.traits.filter((t) => spellNames.has(t.name))).toEqual([]);
+  });
+
+  it('has the 2024 option lists and the feats class features hand out', () => {
+    const names = new Set(srd2024.features.map((f) => f.name));
+    for (const n of ['Eldritch Invocation: Agonizing Blast', 'Eldritch Invocation: Pact of the Tome', 'Metamagic: Subtle Spell', 'Fighting Style: Archery', 'Boon of Fate']) {
+      expect(names.has(n), n).toBe(true);
+    }
+  });
+
   it('merges a feature several classes share into one entry', () => {
     const asi = srd2014.features.filter((f) => f.name === 'Ability Score Improvement');
     // 63 rows in the source; a few classes word it differently.
@@ -43,7 +74,7 @@ describe('SRD data', () => {
 
   it('has unique ids', () => {
     for (const srd of [srd2014, srd2024]) {
-      const ids = [...srd.spells, ...srd.features].map((e) => e.id);
+      const ids = [...srd.spells, ...srd.features, ...srd.traits].map((e) => e.id);
       expect(new Set(ids).size).toBe(ids.length);
     }
   });

@@ -31,11 +31,32 @@ Dungeon Books is compatible with fifth edition. The creature data was converted 
 > COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
 > OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-## Spells and class features
+## Spells, class features and species traits
 
-The spells and class features in `public/reference/` are open game content, under the same notices as the compendium
+The spells, class features and species traits in `public/reference/` are open game content, under the same notices as the compendium
 creatures above: `srd-5.1.json` is from the SRD 5.1 and `srd-5.2.1.json` from the SRD 5.2.1. The data was converted (by
 `scripts/reference/`) from the 5e-bits 5e-database, used under the MIT License quoted above.
+
+The SRD 5.2.1 Eldritch Invocation and Metamagic options, which the 5e-database lacks, were converted from Open5e's SRD
+5.2 data (https://open5e.com, https://github.com/open5e/open5e-api), used under its Modified MIT License:
+
+> Copyright (c) 2018 Ean Moody
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+> documentation files, excepting artistic images included in this repository and SRD content provided by 3rd-parties
+> (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy,
+> modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+> Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+> Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+> WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+> COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+> OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+The options' text itself is SRD 5.2.1 content, under the SRD 5.2.1 notice above.
 
 ## Encounter difficulty
 

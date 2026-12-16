@@ -10,16 +10,18 @@ export interface ReferenceFilter {
   query: string;
   /** Spell level (0 = cantrips), or null for any. Ignored for class features. */
   level: number | null;
-  /** Class name, or null for any. */
+  /** Class name (for a species trait, species name), or null for any. */
   className: string | null;
 }
 
-/** Every class an entry belongs to. */
+/** Every class an entry belongs to; for a species trait, every species that has it. */
 export function entryClasses(e: ReferenceEntry): string[] {
-  return e.kind === 'spell' ? e.classes : [...new Set(e.sources.map((s) => s.className))];
+  if (e.kind === 'spell') return e.classes;
+  if (e.kind === 'trait') return [...new Set(e.sources.map((s) => s.species))];
+  return [...new Set(e.sources.map((s) => s.className))];
 }
 
-/** Every class named in the entries, sorted. */
+/** Every class (or species) named in the entries, sorted. */
 export function classNames(entries: ReferenceEntry[]): string[] {
   return [...new Set(entries.flatMap(entryClasses))].filter(Boolean).sort();
 }

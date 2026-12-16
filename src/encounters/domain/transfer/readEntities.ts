@@ -62,10 +62,10 @@ export function readCustomCondition(v: unknown, path: string): CustomCondition {
   };
 }
 
-/** Longest rules text a custom spell or class feature may carry. */
+/** Longest rules text a custom spell, class feature or species trait may carry. */
 const MAX_RULES_TEXT = 20000;
 
-/** Reads a custom spell or class feature. */
+/** Reads a custom spell, class feature or species trait. */
 export function readCustomReferenceEntry(v: unknown, path: string): CustomReferenceEntry {
   const o = readObject(v, path);
   const base = {
@@ -76,7 +76,23 @@ export function readCustomReferenceEntry(v: unknown, path: string): CustomRefere
   };
   // short(): a one-line field such as the range.
   const short = (key: string) => readString(o[key], `${path}.${key}`, 200);
-  if (readOneOf(o.kind, `${path}.kind`, ['spell', 'feature'] as const) === 'spell') {
+  const kind = readOneOf(o.kind, `${path}.kind`, ['spell', 'feature', 'trait'] as const);
+  if (kind === 'trait') {
+    return {
+      ...base,
+      kind: 'trait',
+      sources: readArray(
+        o.sources,
+        `${path}.sources`,
+        (x, p) => {
+          const s = readObject(x, p);
+          return { species: readString(s.species, `${p}.species`, 100), lineage: readString(s.lineage, `${p}.lineage`, 100) };
+        },
+        50,
+      ),
+    };
+  }
+  if (kind === 'spell') {
     return {
       ...base,
       kind: 'spell',

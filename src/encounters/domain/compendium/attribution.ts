@@ -18,6 +18,10 @@ export const SRD_5_2_1_NOTICE =
 /** Where the creature data came from (MIT licensed). */
 export const FIVE_E_BITS_NOTICE = 'Creature data converted from the 5e-bits 5e-database (MIT License, Copyright (c) 2018-2020 Adrian Padua, Christopher Ward).';
 
-/** Where the spell and class feature data came from (MIT licensed). */
+/** Where the spell, class feature and species trait data came from (MIT licensed). */
 export const FIVE_E_BITS_REFERENCE_NOTICE =
-  'Spell and class feature data converted from the 5e-bits 5e-database (MIT License, Copyright (c) 2018-2020 Adrian Padua, Christopher Ward).';
+  'Spell, class feature and species trait data converted from the 5e-bits 5e-database (MIT License, Copyright (c) 2018-2020 Adrian Padua, Christopher Ward).';
+
+/** Where the SRD 5.2.1 Eldritch Invocation and Metamagic options came from (MIT licensed). */
+export const OPEN5E_REFERENCE_NOTICE =
+  'Eldritch Invocation and Metamagic options converted from Open5e (https://open5e.com; Modified MIT License, Copyright (c) 2018 Ean Moody).';
