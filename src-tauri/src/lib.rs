@@ -1,7 +1,12 @@
 //! Native shell shared by desktop and mobile: registers the plugins (files,
 //! dialogs, HTTP for talking to AI models, one window at a time on desktop),
-//! the AI connection and updates on desktop, and starts the Tauri app that hosts the web UI.
+//! the AI connection and updates on desktop, updates by APK on Android, and starts the Tauri app that
+//! hosts the web UI.
 
+#[cfg(target_os = "android")]
+mod apk_update;
+#[cfg(any(target_os = "android", test))]
+mod apk_url;
 #[cfg(desktop)]
 mod image_file;
 #[cfg(desktop)]
@@ -50,8 +55,20 @@ pub fn run() {
                 image_file::read_image_file,
             ]);
     }
-    // Mobile has no AI connection server, only the network lookups.
-    #[cfg(mobile)]
+    // Mobile has no AI connection server, only the network lookups, and Android updates by installing
+    // the release's APK.
+    #[cfg(target_os = "android")]
+    {
+        builder = builder.plugin(apk_update::init()).invoke_handler(tauri::generate_handler![
+            network::local_ipv4,
+            network::resolve_ipv4,
+            apk_update::apk_update_download,
+            apk_update::apk_update_can_install,
+            apk_update::apk_update_open_settings,
+            apk_update::apk_update_install,
+        ]);
+    }
+    #[cfg(target_os = "ios")]
     {
         builder = builder.invoke_handler(tauri::generate_handler![network::local_ipv4, network::resolve_ipv4]);
     }

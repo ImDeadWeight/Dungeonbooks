@@ -1,15 +1,17 @@
 /**
- * @file App updates on desktop: asks GitHub Releases (through Tauri's updater)
- * whether a newer version is out, downloads and installs it, and restarts into
- * it. A quiet check runs shortly after start; Settings → Updates checks on
- * request. Android updates by installing a new APK, and the browser version is
- * always current, so neither checks.
+ * @file App updates: asks GitHub Releases whether a newer version is out and
+ * installs it. On desktop Tauri's updater downloads it and the app restarts
+ * into it; on Android (and ChromeOS) the release's APK is downloaded and
+ * handed to Android's installer, which asks first (apkUpdate.ts). A quiet
+ * check runs shortly after start; Settings → Updates checks on request. The
+ * browser version is always current, so it doesn't check.
  */
 import { getVersion } from '@tauri-apps/api/app';
 import { relaunch } from '@tauri-apps/plugin-process';
 import { check, type Update } from '@tauri-apps/plugin-updater';
 import { create } from 'zustand';
 import { isMobile, isTauri } from '../platform';
+import { canInstall, downloadApk, installApk, isNewer, latestVersion, openInstallSettings } from './apkUpdate';
 
 /** Where an update stands. */
 export type UpdateStatus = 'idle' | 'checking' | 'current' | 'available' | 'installing' | 'error';
@@ -40,11 +42,24 @@ export const useUpdates = create<UpdateState>(() => ({
 /** How long after start the quiet check waits, so it doesn't slow loading (ms). */
 const FIRST_CHECK_DELAY_MS = 5000;
 
-/** The update found by the last check (the plugin's handle to download it). */
+/** The update found by the last check (the plugin's handle to download it). Desktop only. */
 let pending: Update | null = null;
 
-/** This device can update itself: the desktop app. */
-export const updatesAvailable = () => isTauri() && !isMobile();
+/** The Android app (on a phone, tablet or Chromebook), which updates by installing the release's APK. */
+export const isAndroidApp = () => isTauri() && /Android/i.test(navigator.userAgent);
+
+/** This device can update itself: the desktop app, or the Android app. */
+export const updatesAvailable = () => isTauri() && (!isMobile() || isAndroidApp());
+
+/** What the install button says: Android asks before installing and then restarts the app itself. */
+export const installLabel = () => (isAndroidApp() ? 'Update' : 'Update and restart');
+
+/** Android: the newer version on offer, if any. */
+async function checkAndroid(): Promise<string | null> {
+  const current = useUpdates.getState().current ?? (await getVersion());
+  const latest = await latestVersion();
+  return isNewer(latest, current) ? latest : null;
+}
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -55,6 +70,11 @@ export async function checkForUpdates({ quiet = false } = {}): Promise<void> {
   if (status === 'checking' || status === 'installing') return;
   useUpdates.setState({ status: 'checking', error: null });
   try {
+    if (isAndroidApp()) {
+      const version = await checkAndroid();
+      useUpdates.setState(version ? { status: 'available', version } : { status: 'current', version: null });
+      return;
+    }
     const found = await check();
     pending = found;
     useUpdates.setState(found ? { status: 'available', version: found.version } : { status: 'current', version: null });
@@ -63,8 +83,39 @@ export async function checkForUpdates({ quiet = false } = {}): Promise<void> {
   }
 }
 
+/**
+ * Android: downloads the version's APK and hands it to Android, which asks the
+ * user, installs it over this app and restarts it. First, if this app may not
+ * install apps yet, opens the switch for that and asks to try again.
+ */
+async function installAndroid(version: string): Promise<void> {
+  if (!(await canInstall())) {
+    useUpdates.setState({
+      status: 'available',
+      error: 'Allow Dungeon Books to install apps (the switch that just opened), then come back and choose Update again.',
+    });
+    await openInstallSettings();
+    return;
+  }
+  await downloadApk(version);
+  await installApk();
+  // Android shows its confirmation; if the user cancels, the update stays on offer.
+  useUpdates.setState({ status: 'available', progress: null });
+}
+
 /** Downloads and installs the update found, then restarts into it. */
 export async function installUpdate(): Promise<void> {
+  if (isAndroidApp()) {
+    const { status, version } = useUpdates.getState();
+    if (!version || status === 'installing') return;
+    useUpdates.setState({ status: 'installing', progress: null, error: null });
+    try {
+      await installAndroid(version);
+    } catch (err) {
+      useUpdates.setState({ status: 'available', progress: null, error: `Couldn't install the update: ${message(err)}` });
+    }
+    return;
+  }
   if (!pending || useUpdates.getState().status === 'installing') return;
   useUpdates.setState({ status: 'installing', progress: null, error: null });
   let total = 0;
@@ -87,7 +138,7 @@ export async function installUpdate(): Promise<void> {
 /** Hides the notice for the version on offer (Settings → Updates still offers it). */
 export const dismissUpdate = () => useUpdates.setState((s) => ({ dismissed: s.version }));
 
-/** On desktop: learns this copy's version, and checks quietly a few seconds after start. */
+/** In the desktop and Android apps: learns this copy's version, and checks quietly a few seconds after start. */
 export function startUpdates(): void {
   if (!updatesAvailable()) return;
   void getVersion().then((current) => useUpdates.setState({ current }));
