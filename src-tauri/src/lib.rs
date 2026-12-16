@@ -41,6 +41,7 @@ pub fn run() {
             })
             .invoke_handler(tauri::generate_handler![
                 network::local_ipv4,
+                network::resolve_ipv4,
                 mcp::mcp_attach,
                 mcp::mcp_reply,
                 mcp::ai_connection_status,
@@ -49,10 +50,10 @@ pub fn run() {
                 image_file::read_image_file,
             ]);
     }
-    // Mobile has no AI connection server, only the network lookup.
+    // Mobile has no AI connection server, only the network lookups.
     #[cfg(mobile)]
     {
-        builder = builder.invoke_handler(tauri::generate_handler![network::local_ipv4]);
+        builder = builder.invoke_handler(tauri::generate_handler![network::local_ipv4, network::resolve_ipv4]);
     }
     builder
         .plugin(tauri_plugin_fs::init())

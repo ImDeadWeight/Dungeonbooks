@@ -7,6 +7,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { isTauri } from '../../platform';
 import { getJson } from './http';
+import { plainGatewayUrl, redstartGatewayUrl, sameAddress, type RedstartBeacon } from './redstartAddress';
 import type { ConnectionKind } from './types';
 
 /** A server found answering. */
@@ -19,6 +20,11 @@ export interface FoundServer {
   models: string[];
   /** It wants a sign-in (or key) first. */
   needsSignIn: boolean;
+  /**
+   * Redstart serving HTTPS: the plain http address its beacon also points at, which only redirects to baseUrl now.
+   * A connection saved at it is moved to baseUrl.
+   */
+  plainUrl?: string;
 }
 
 /** Runners and the ports they listen on out of the box. */
@@ -31,7 +37,7 @@ const RUNNERS: { name: string; port: number }[] = [
   { name: 'text-generation-webui', port: 5000 },
   { name: 'vLLM', port: 8000 },
 ];
-/** Redstart Nest's discovery beacon port, and its usual gateway port. */
+/** Redstart Nest's discovery beacon port. */
 const REDSTART_BEACON_PORT = 8765;
 
 /** Looks for a runner's model list at an address. */
@@ -44,17 +50,35 @@ async function probeRunner(host: string, runner: { name: string; port: number },
   return { kind: 'openai-compatible', name: runner.name, baseUrl, models: answer.data.data.map((m) => m.id), needsSignIn: false };
 }
 
+/** Looks up a host name's IPv4 addresses on the native side; null in a browser, which can't. */
+function nameLookup(): ((name: string) => Promise<string[]>) | null {
+  return isTauri() ? (name) => invoke<string[]>('resolve_ipv4', { name }) : null;
+}
+
+/**
+ * Asks a host's Redstart beacon whether Nest is serving, and where to reach it (its HTTPS name when it has one; see
+ * redstartAddress.ts). Null when no Nest answers there.
+ */
+export async function findRedstartAt(host: string, timeoutMs: number): Promise<{ beacon: RedstartBeacon; baseUrl: string; plainUrl: string } | null> {
+  const beacon = (await getJson<RedstartBeacon>(`http://${host}:${REDSTART_BEACON_PORT}/`, {}, timeoutMs))?.data;
+  if (beacon?.app !== 'redstart-nest') return null;
+  const own = host.startsWith('127.') || host === 'localhost' ? await ownAddress() : null;
+  const baseUrl = await redstartGatewayUrl(host, beacon, nameLookup(), own);
+  return { beacon, baseUrl, plainUrl: plainGatewayUrl(host, beacon) };
+}
+
 /** Asks a host's Redstart beacon whether Nest is serving, then its gateway whether a sign-in is needed. */
 async function probeRedstart(host: string, timeoutMs: number): Promise<FoundServer | null> {
-  const beacon = await getJson<{ app?: string; running?: boolean; port?: number }>(`http://${host}:${REDSTART_BEACON_PORT}/`, {}, timeoutMs);
-  if (beacon?.data?.app !== 'redstart-nest') return null;
-  const baseUrl = `http://${host}:${beacon.data.port ?? 19080}`;
+  const found = await findRedstartAt(host, timeoutMs);
+  if (!found) return null;
+  const { beacon, baseUrl, plainUrl } = found;
   const name = host === '127.0.0.1' ? 'Redstart' : `Redstart on ${host}`;
-  if (!beacon.data.running) return { kind: 'redstart', name: `${name} (no model running)`, baseUrl, models: [], needsSignIn: false };
+  const moved = sameAddress(baseUrl, plainUrl) ? {} : { plainUrl };
+  if (!beacon.running) return { kind: 'redstart', name: `${name} (no model running)`, baseUrl, models: [], needsSignIn: false, ...moved };
   const config = await getJson<{ authRequired?: boolean }>(`${baseUrl}/auth/config`, {}, 3000);
   const needsSignIn = config?.data?.authRequired !== false;
   const models = needsSignIn ? [] : ((await getJson<{ data?: { id: string }[] }>(`${baseUrl}/v1/models`, {}, 3000))?.data?.data ?? []).map((m) => m.id);
-  return { kind: 'redstart', name, baseUrl, models, needsSignIn };
+  return { kind: 'redstart', name, baseUrl, models, needsSignIn, ...moved };
 }
 
 /** Model servers on this computer. */
