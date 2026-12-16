@@ -7,6 +7,8 @@
 mod apk_update;
 #[cfg(any(target_os = "android", test))]
 mod apk_url;
+#[cfg(target_os = "android")]
+mod document_file;
 #[cfg(desktop)]
 mod image_file;
 #[cfg(desktop)]
@@ -56,16 +58,17 @@ pub fn run() {
             ]);
     }
     // Mobile has no AI connection server, only the network lookups, and Android updates by installing
-    // the release's APK.
+    // the release's APK. Exports are written through Android's ContentResolver (document_file.rs).
     #[cfg(target_os = "android")]
     {
-        builder = builder.plugin(apk_update::init()).invoke_handler(tauri::generate_handler![
+        builder = builder.plugin(apk_update::init()).plugin(document_file::init()).invoke_handler(tauri::generate_handler![
             network::local_ipv4,
             network::resolve_ipv4,
             apk_update::apk_update_download,
             apk_update::apk_update_can_install,
             apk_update::apk_update_open_settings,
             apk_update::apk_update_install,
+            document_file::document_write_text,
         ]);
     }
     #[cfg(target_os = "ios")]
