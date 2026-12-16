@@ -61,15 +61,16 @@ pub fn run() {
     // the release's APK. Exports are written through Android's ContentResolver (document_file.rs).
     #[cfg(target_os = "android")]
     {
-        builder = builder.plugin(apk_update::init()).plugin(document_file::init()).invoke_handler(tauri::generate_handler![
-            network::local_ipv4,
-            network::resolve_ipv4,
-            apk_update::apk_update_download,
-            apk_update::apk_update_can_install,
-            apk_update::apk_update_open_settings,
-            apk_update::apk_update_install,
-            document_file::document_write_text,
-        ]);
+        builder =
+            builder.plugin(apk_update::init()).plugin(document_file::init()).invoke_handler(tauri::generate_handler![
+                network::local_ipv4,
+                network::resolve_ipv4,
+                apk_update::apk_update_download,
+                apk_update::apk_update_can_install,
+                apk_update::apk_update_open_settings,
+                apk_update::apk_update_install,
+                document_file::document_write_text,
+            ]);
     }
     #[cfg(target_os = "ios")]
     {
