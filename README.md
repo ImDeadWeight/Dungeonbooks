@@ -133,8 +133,8 @@ Open Anyway). Data is under `~/Library/Application Support/com.dungeonbooks.app/
 
 ### Releases
 
-Push to `main` (directly or by merging a pull request) and a release follows once CI passes; there's nothing to bump or
-tag by hand. `.github/workflows/release.yml`:
+Releases are made by hand: once CI has passed on `main`, open **Actions → Release → Run workflow** and run it on `main`.
+Pushing or merging to `main` doesn't release, and there's nothing to bump or tag by hand. `.github/workflows/release.yml`:
 
 1. bumps the patch version (0.3.1 → 0.3.2) in `package.json`, `package-lock.json`, `src-tauri/tauri.conf.json`,
    `src-tauri/Cargo.toml` and `src-tauri/Cargo.lock`, commits that to `main` as "Version 0.3.2", and tags it `v0.3.2`.
@@ -144,8 +144,9 @@ tag by hand. `.github/workflows/release.yml`:
 3. publishes the release, with the commits since the previous one as its notes. Installed copies offer the update from
    then on (they read `https://github.com/ImDeadWeight/Dungeonbooks/releases/latest/download/latest.json`).
 
-Only the commit CI tested is released: if more was pushed meanwhile, that push's own CI run releases it. A push that
-changes only Markdown files isn't released. **Actions → Release → Run workflow** releases `main` without waiting for CI.
+The run stops unless CI passed on that exact commit (still running, failed, or never run all stop it); tick **Release
+even if CI hasn't passed** to release anyway. It only runs on `main`, and does nothing when only Markdown files changed
+since the last release.
 Pull after a release, since the bump commit lands on `main`. If a build fails, use **Re-run failed jobs** on that run,
 not **Re-run all jobs**, which would bump the version again.
 
