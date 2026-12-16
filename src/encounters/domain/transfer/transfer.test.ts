@@ -12,6 +12,7 @@ import { applyImport } from './applyImport';
 import { exportArea, exportCampaign, exportCharacters, exportEncounter, exportEverything, toTransferFile } from './exportBundle';
 import { parseTransferFile } from './parseFile';
 import { itemKey, openConflicts, planImport, type Resolution } from './plan';
+import type { CustomReferenceEntry } from '../reference/types';
 import type { AppData, TransferFile, TransferKind, Bundle } from './types';
 
 const goblin: CharacterTemplate = {
@@ -19,6 +20,18 @@ const goblin: CharacterTemplate = {
   statBlock: { ...createEmptyStatBlock(), maxHp: 7, hitDice: { count: 2, sides: 6, bonus: 0 } },
 };
 const hero: CharacterTemplate = { id: 'hero', name: 'Hero', kind: 'pc', formatId: 'dnd5e', tagIds: [], deathSaves: true, statBlock: null };
+
+/** A custom spell. */
+const hexBolt: CustomReferenceEntry = {
+  id: 'sp-hexbolt', kind: 'spell', formatId: 'dnd5e', name: 'Hex Bolt', level: 2, school: 'Necromancy', castingTime: '1 action',
+  range: '60 feet', components: 'V, S', duration: '1 minute', concentration: true, ritual: false, classes: ['Warlock'],
+  text: 'A crackling bolt of **shadow**.', higherLevel: '+1d6 per slot level above 2nd.',
+};
+/** A custom class feature. */
+const battleTrance: CustomReferenceEntry = {
+  id: 'ft-trance', kind: 'feature', formatId: 'dnd5e2024', name: 'Battle Trance',
+  sources: [{ className: 'Fighter', subclass: 'Dreamer', level: 3 }], text: 'You enter a trance.',
+};
 
 /** A wounded combatant mid-combat with a custom Bleeding condition. */
 function combatant(id: string, templateId: string): Combatant {
@@ -45,11 +58,12 @@ function state(): AppData {
     templates: [goblin, hero],
     tags: [{ id: 't-goblinoid', name: 'Goblinoid' }, { id: 't-unused', name: 'Unused' }],
     customConditions: [{ id: 'c-bleeding', name: 'Bleeding', formatId: 'dnd5e', effect: 'Loses 1d4 HP', endsWhen: '', repeatsSave: true }],
+    customReference: [hexBolt, battleTrance],
   };
 }
 
 /** App data for a fresh install. */
-const empty = (): AppData => ({ campaigns: [], areas: [], encounters: [], templates: [], tags: [], customConditions: [] });
+const empty = (): AppData => ({ campaigns: [], areas: [], encounters: [], templates: [], tags: [], customConditions: [], customReference: [] });
 
 /** Export → JSON text → parse, exactly as a real file would travel. */
 function roundTrip(kind: TransferKind, bundle: Bundle): TransferFile {
@@ -195,6 +209,39 @@ describe('tags and conditions', () => {
     expect(data.templates.find((t) => t.id === 'gob')!.tagIds).toEqual(['t-goblinoid']);
     expect(data.customConditions).toHaveLength(1);
     expect(data.encounters.find((e) => e.id === 'e1')!.combatants[0].conditions[0].conditionId).toBe('c-bleeding');
+  });
+});
+
+describe('custom spells and class features', () => {
+  it('travel in full backups only, exactly', () => {
+    const file = roundTrip('everything', exportEverything(state()));
+    expect(file.data.customReference).toEqual([hexBolt, battleTrance]);
+    expect(exportEncounter(state(), 'e1').customReference).toEqual([]);
+  });
+
+  it('merge by id, or by format, kind and name', () => {
+    const renamed = { ...hexBolt, id: 'other-id', name: 'HEX BOLT' };
+    const fresh = { ...hexBolt, id: 'sp-new', name: 'Shadow Lance' };
+    const other = { ...state(), customReference: [renamed, battleTrance, fresh] };
+    const { data } = importInto(state(), roundTrip('everything', exportEverything(other)), {});
+    expect(data.customReference.map((e) => e.id)).toEqual(['sp-hexbolt', 'ft-trance', 'sp-new']);
+  });
+
+  it('import from files made before the reference existed', () => {
+    const f = JSON.parse(JSON.stringify(toTransferFile('everything', exportEverything(state()))));
+    delete f.data.customReference;
+    const parsed = parseTransferFile(JSON.stringify(f));
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect(parsed.file.data.customReference).toEqual([]);
+  });
+
+  it('reject a malformed entry, naming the field', () => {
+    const f = JSON.parse(JSON.stringify(toTransferFile('everything', exportEverything(state()))));
+    f.data.customReference[0].level = 'high';
+    expect(parseTransferFile(JSON.stringify(f))).toMatchObject({ ok: false, error: expect.stringContaining('data.customReference[0].level') });
+    f.data.customReference[0].level = 12;
+    const clamped = parseTransferFile(JSON.stringify(f));
+    expect(clamped.ok && clamped.file.data.customReference[0]).toMatchObject({ level: 9 });
   });
 });
 

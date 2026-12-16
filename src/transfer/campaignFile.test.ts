@@ -40,6 +40,7 @@ function state(): AppData {
     templates: [mira],
     tags: [],
     customConditions: [],
+    customReference: [],
   };
 }
 
@@ -107,7 +108,7 @@ describe('campaign files', () => {
 });
 
 describe('importing a campaign file', () => {
-  const fresh = (): AppData => ({ campaigns: [], areas: [], encounters: [], templates: [], tags: [], customConditions: [] });
+  const fresh = (): AppData => ({ campaigns: [], areas: [], encounters: [], templates: [], tags: [], customConditions: [], customReference: [] });
 
   it('brings a campaign that is not here in whole, with its own ids', () => {
     const file = roundTrip();

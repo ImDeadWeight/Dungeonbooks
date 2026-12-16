@@ -29,6 +29,7 @@ function withDependencies(
     templates,
     tags: state.tags.filter((t) => tagIds.has(t.id)),
     customConditions: state.customConditions.filter((c) => conditionIds.has(c.id)),
+    customReference: [],
   };
 }
 
@@ -61,10 +62,10 @@ export function exportCampaign(state: AppData, campaignId: Id): Bundle {
   });
 }
 
-/** Full backup: every template, tag and custom condition, used or not. */
+/** Full backup: every template, tag, custom condition, spell and class feature, used or not. */
 export function exportEverything(state: AppData): Bundle {
-  const { campaigns, areas, encounters, templates, tags, customConditions } = state;
-  return { campaigns, areas, encounters, templates, tags, customConditions };
+  const { campaigns, areas, encounters, templates, tags, customConditions, customReference } = state;
+  return { campaigns, areas, encounters, templates, tags, customConditions, customReference };
 }
 
 /** Wraps a bundle in the file envelope (app id, schema version, kind, export time). */

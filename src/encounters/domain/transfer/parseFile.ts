@@ -4,12 +4,13 @@
  * references resolve within the file for its kind.
  */
 import { repeatsSaveLookup } from '../conditionDefaults';
-import { fail, InvalidData, readArray, readInt, readObject, readOneOf, readString } from 'campaign-link/formats/read';
+import { fail, InvalidData, optional, readArray, readInt, readObject, readOneOf, readString } from 'campaign-link/formats/read';
 import {
   assertUniqueIds,
   readArea,
   readCampaign,
   readCustomCondition,
+  readCustomReferenceEntry,
   readEncounter,
   readTag,
   readTemplate,
@@ -69,6 +70,8 @@ function readBundle(v: unknown): Bundle {
     templates: readArray(o.templates, 'data.templates', readTemplate),
     tags: readArray(o.tags, 'data.tags', readTag),
     customConditions,
+    // Absent from files made before the spell reference.
+    customReference: optional(o, 'customReference', 'data', (x, p) => readArray(x, p, readCustomReferenceEntry, 20000), []),
   };
   for (const key of Object.keys(bundle) as (keyof Bundle)[]) assertUniqueIds(bundle[key], `data.${key}`);
   // Unknown tag ids are harmless; drop them instead of rejecting the file.
