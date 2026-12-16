@@ -1,5 +1,5 @@
 /**
- * @file Reference store: the user's custom spells and class features (saved
+ * @file Reference store: the user's custom spells, class features and species traits (saved
  * to the encounters 'reference' document by persistence.ts) and the built-in SRD entries per
  * format, loaded the first time something asks for them.
  */
@@ -58,6 +58,7 @@ export interface FormatReference {
   attribution: string;
   spells: ReferenceEntry[];
   features: ReferenceEntry[];
+  traits: ReferenceEntry[];
   /** Ids of the user's own entries. */
   customIds: Set<Id>;
 }
@@ -76,6 +77,7 @@ export function useFormatReference(formatId: FormatId): FormatReference {
       attribution: srd?.attribution ?? '',
       spells: [...(srd?.spells ?? []), ...mine.filter((e) => e.kind === 'spell')].sort(byName),
       features: [...(srd?.features ?? []), ...mine.filter((e) => e.kind === 'feature')].sort(byName),
+      traits: [...(srd?.traits ?? []), ...mine.filter((e) => e.kind === 'trait')].sort(byName),
       customIds: new Set(mine.map((e) => e.id)),
     };
   }, [srd, custom, formatId]);
@@ -84,7 +86,7 @@ export function useFormatReference(formatId: FormatId): FormatReference {
 /** React hook: the index stat blocks of this format use to find names to link. */
 export function useLinkIndex(formatId: FormatId): LinkIndex {
   const ref = useFormatReference(formatId);
-  return useMemo(() => buildLinkIndex([...ref.spells, ...ref.features]), [ref]);
+  return useMemo(() => buildLinkIndex([...ref.spells, ...ref.features, ...ref.traits]), [ref]);
 }
 
 /** True if another custom entry of the format and kind (other than `exceptId`) has this name. */

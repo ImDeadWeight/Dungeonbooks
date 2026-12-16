@@ -32,6 +32,11 @@ const battleTrance: CustomReferenceEntry = {
   id: 'ft-trance', kind: 'feature', formatId: 'dnd5e2024', name: 'Battle Trance',
   sources: [{ className: 'Fighter', subclass: 'Dreamer', level: 3 }], text: 'You enter a trance.',
 };
+/** A custom species trait. */
+const stoneSkin: CustomReferenceEntry = {
+  id: 'tr-stoneskin', kind: 'trait', formatId: 'dnd5e', name: 'Stone Skin',
+  sources: [{ species: 'Goliath', lineage: 'Mountain' }], text: 'Your AC is at least 13.',
+};
 
 /** A wounded combatant mid-combat with a custom Bleeding condition. */
 function combatant(id: string, templateId: string): Combatant {
@@ -58,7 +63,7 @@ function state(): AppData {
     templates: [goblin, hero],
     tags: [{ id: 't-goblinoid', name: 'Goblinoid' }, { id: 't-unused', name: 'Unused' }],
     customConditions: [{ id: 'c-bleeding', name: 'Bleeding', formatId: 'dnd5e', effect: 'Loses 1d4 HP', endsWhen: '', repeatsSave: true }],
-    customReference: [hexBolt, battleTrance],
+    customReference: [hexBolt, battleTrance, stoneSkin],
   };
 }
 
@@ -212,10 +217,10 @@ describe('tags and conditions', () => {
   });
 });
 
-describe('custom spells and class features', () => {
+describe('custom spells, class features and species traits', () => {
   it('travel in full backups only, exactly', () => {
     const file = roundTrip('everything', exportEverything(state()));
-    expect(file.data.customReference).toEqual([hexBolt, battleTrance]);
+    expect(file.data.customReference).toEqual([hexBolt, battleTrance, stoneSkin]);
     expect(exportEncounter(state(), 'e1').customReference).toEqual([]);
   });
 
@@ -224,7 +229,7 @@ describe('custom spells and class features', () => {
     const fresh = { ...hexBolt, id: 'sp-new', name: 'Shadow Lance' };
     const other = { ...state(), customReference: [renamed, battleTrance, fresh] };
     const { data } = importInto(state(), roundTrip('everything', exportEverything(other)), {});
-    expect(data.customReference.map((e) => e.id)).toEqual(['sp-hexbolt', 'ft-trance', 'sp-new']);
+    expect(data.customReference.map((e) => e.id)).toEqual(['sp-hexbolt', 'ft-trance', 'tr-stoneskin', 'sp-new']);
   });
 
   it('import from files made before the reference existed', () => {

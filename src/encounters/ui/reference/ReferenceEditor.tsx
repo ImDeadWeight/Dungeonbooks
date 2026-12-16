@@ -1,7 +1,8 @@
 /**
- * @file Create/edit window for a custom spell or class feature. A spell has
- * its level, school, casting details and classes; a feature its class,
- * subclass and level. Both have rules text.
+ * @file Create/edit window for a custom spell, class feature or species
+ * trait. A spell has its level, school, casting details and classes; a
+ * feature its class, subclass and level; a trait its species and lineage.
+ * All have rules text.
  */
 import { useState } from 'react';
 import type { FormatId } from 'campaign-link/formats/formatIds';
@@ -10,12 +11,14 @@ import { Select } from 'campaign-link/ui/common/Select';
 import { newId, type Id } from '../../domain/ids';
 import { sameContent } from '../../domain/transfer/plan';
 import {
+  KIND_NAMES,
   MAX_SPELL_LEVEL,
   spellLevelLabel,
   type CustomReferenceEntry,
   type FeatureEntry,
   type ReferenceKind,
   type SpellEntry,
+  type TraitEntry,
 } from '../../domain/reference/types';
 import { customNameTaken, useReference } from '../../state/referenceStore';
 import { useUi } from '../../state/uiStore';
@@ -26,7 +29,7 @@ import './reference.css';
 /** The spell schools, offered as suggestions. */
 const SCHOOLS = ['Abjuration', 'Conjuration', 'Divination', 'Enchantment', 'Evocation', 'Illusion', 'Necromancy', 'Transmutation'];
 
-/** Everything the form edits; both kinds' fields, so switching kind loses nothing. */
+/** Everything the form edits; every kind's fields, so switching kind loses nothing. */
 interface Values {
   kind: ReferenceKind;
   formatId: FormatId;
@@ -48,6 +51,9 @@ interface Values {
   className: string;
   subclass: string;
   featureLevel: number;
+  // Trait
+  species: string;
+  lineage: string;
 }
 
 /** The form's values for an existing entry, or a blank one. */
@@ -70,10 +76,13 @@ function toValues(e: CustomReferenceEntry | undefined, formatId: FormatId, kind:
     className: '',
     subclass: '',
     featureLevel: 1,
+    species: '',
+    lineage: '',
   };
   if (!e) return blank;
   const common = { ...blank, kind: e.kind, formatId: e.formatId, name: e.name, text: e.text };
   if (e.kind === 'spell') return { ...common, ...e, classes: e.classes.join(', ') };
+  if (e.kind === 'trait') return { ...common, species: e.sources[0]?.species ?? '', lineage: e.sources[0]?.lineage ?? '' };
   const s = e.sources[0];
   return { ...common, className: s?.className ?? '', subclass: s?.subclass ?? '', featureLevel: s?.level ?? 1 };
 }
@@ -98,6 +107,14 @@ function fromValues(v: Values, id: Id): CustomReferenceEntry {
     };
     return { ...spell, formatId: v.formatId };
   }
+  if (v.kind === 'trait') {
+    const trait: TraitEntry = {
+      ...base,
+      kind: 'trait',
+      sources: v.species.trim() ? [{ species: v.species.trim(), lineage: v.lineage.trim() }] : [],
+    };
+    return { ...trait, formatId: v.formatId };
+  }
   const feature: FeatureEntry = {
     ...base,
     kind: 'feature',
@@ -119,7 +136,7 @@ export function ReferenceEditor({ entryId, formatId, kind }: { entryId: Id | nul
   const dirty = !sameContent(v, initial);
   const cancel = () => closeUnlessDirty(dirty, closeModal);
   const name = v.name.trim();
-  const what = v.kind === 'spell' ? 'spell' : 'class feature';
+  const what = KIND_NAMES[v.kind];
   const nameError =
     name && customNameTaken(v.formatId, v.kind, name, custom, existing?.id)
       ? `You already have a ${what} called "${name}" for ${getFormat(v.formatId).name}.`
@@ -166,6 +183,7 @@ export function ReferenceEditor({ entryId, formatId, kind }: { entryId: Id | nul
                 options={[
                   { value: 'spell', label: 'Spell or cantrip' },
                   { value: 'feature', label: 'Class feature' },
+                  { value: 'trait', label: 'Species trait' },
                 ]}
                 onChange={(k) => set({ kind: k })}
               />
@@ -232,6 +250,17 @@ export function ReferenceEditor({ entryId, formatId, kind }: { entryId: Id | nul
               <input placeholder="Sorcerer, Wizard" value={v.classes} onChange={(e) => set({ classes: e.target.value })} />
             </label>
           </>
+        ) : v.kind === 'trait' ? (
+          <div className="row">
+            <label className="field spacer">
+              Species
+              <input placeholder="Half-Orc" value={v.species} onChange={(e) => set({ species: e.target.value })} />
+            </label>
+            <label className="field spacer">
+              Subrace or lineage
+              <input placeholder="Optional" value={v.lineage} onChange={(e) => set({ lineage: e.target.value })} />
+            </label>
+          </div>
         ) : (
           <div className="row">
             <label className="field spacer">

@@ -1,6 +1,6 @@
 /**
- * @file The rules reference: spells (cantrips are level 0) and class
- * features, built in from the SRDs for the 5e formats (public/reference/) or
+ * @file The rules reference: spells (cantrips are level 0), class
+ * features and species (racial) traits, built in from the SRDs for the 5e formats (public/reference/) or
  * made by the user.
  */
 import type { FormatId } from 'campaign-link/formats/formatIds';
@@ -48,13 +48,31 @@ export interface FeatureEntry {
   text: string;
 }
 
-/** One entry in the reference. */
-export type ReferenceEntry = SpellEntry | FeatureEntry;
+/** A species (race), or one of its subraces or lineages, that has a trait. */
+export interface TraitSource {
+  /** "Dwarf", "Half-Orc". */
+  species: string;
+  /** Blank when the whole species has it; else the subrace or lineage ("Hill Dwarf", "Drow"). */
+  lineage: string;
+}
 
-/** The two kinds of entry, for tabs and the editor. */
+/** A species trait (Darkvision, Relentless Endurance, Fey Ancestry…). */
+export interface TraitEntry {
+  id: Id;
+  kind: 'trait';
+  name: string;
+  /** Every species (and lineage) that has this exact trait. */
+  sources: TraitSource[];
+  text: string;
+}
+
+/** One entry in the reference. */
+export type ReferenceEntry = SpellEntry | FeatureEntry | TraitEntry;
+
+/** The kinds of entry, for tabs and the editor. */
 export type ReferenceKind = ReferenceEntry['kind'];
 
-/** A spell or feature the user made; it belongs to one format, like a custom condition. */
+/** A spell, feature or trait the user made; it belongs to one format, like a custom condition. */
 export type CustomReferenceEntry = ReferenceEntry & { formatId: FormatId };
 
 /** The built-in part of a format's reference. */
@@ -65,6 +83,7 @@ export interface SrdReference {
   attribution: string;
   spells: SpellEntry[];
   features: FeatureEntry[];
+  traits: TraitEntry[];
 }
 
 /**
@@ -77,7 +96,7 @@ export interface ReferenceFile extends SrdReference {
   formatId: FormatId;
 }
 
-/** The formats with built-in spells and class features, and their file under public/reference/. */
+/** The formats with built-in spells, class features and species traits, and their file under public/reference/. */
 export const REFERENCE_FILES: Partial<Record<FormatId, string>> = {
   dnd5e: 'srd-5.1.json',
   dnd5e2024: 'srd-5.2.1.json',
@@ -116,6 +135,14 @@ export function featureSourcesLabel(sources: FeatureSource[]): string {
     .map((s) => `${s.className}${s.level ? ` ${s.level}` : ''}${s.subclass ? ` (${s.subclass})` : ''}`)
     .join(' · ');
 }
+
+/** "Dwarf · Elf (Drow)". */
+export function traitSourcesLabel(sources: TraitSource[]): string {
+  return sources.map((s) => (s.lineage ? `${s.species} (${s.lineage})` : s.species)).join(' · ');
+}
+
+/** What each kind is called: "spell", "class feature", "species trait". */
+export const KIND_NAMES: Record<ReferenceKind, string> = { spell: 'spell', feature: 'class feature', trait: 'species trait' };
 
 /** Case- and whitespace-insensitive key for matching names. */
 export function nameKey(name: string): string {

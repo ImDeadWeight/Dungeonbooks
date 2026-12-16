@@ -2,6 +2,7 @@
  * @file Files the user picks for exports and imports: native Save and Open
  * dialogs under Tauri, a download and a file picker in a plain browser.
  */
+import { invoke } from '@tauri-apps/api/core';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { readTextFile, writeTextFile } from '@tauri-apps/plugin-fs';
 import { isTauri } from '../platform';
@@ -22,13 +23,31 @@ function baseName(path: string): string {
   return name.replace(/(\.(dungeonbooks|encounters))?\.json$/i, '') || name;
 }
 
+/**
+ * Writes `text` to a file the Save dialog picked and checks it landed whole.
+ * On Android (and ChromeOS) the dialog gives a content:// URI: the fs plugin's
+ * write left those files empty on ChromeOS, so the app's own Android code
+ * writes them (src-tauri/src/document_file.rs) and reads them back.
+ */
+async function writePickedFile(path: string, text: string): Promise<void> {
+  if (path.startsWith('content://')) {
+    await invoke('document_write_text', { uri: path, text });
+    return;
+  }
+  await writeTextFile(path, text);
+  const written = await readTextFile(path);
+  if (written !== text) {
+    throw new Error(`The saved file came out wrong (${written.length} of ${text.length} characters were written)`);
+  }
+}
+
 /** Asks where to save `text`, suggesting `fileName`. Resolves false if the user cancels. */
 export async function saveFile(fileName: string, text: string): Promise<boolean> {
   if (isTauri()) {
     // The dialog grants the app access to the path the user picks.
     const path = await save({ defaultPath: fileName, filters: FILTERS });
     if (!path) return false;
-    await writeTextFile(path, text);
+    await writePickedFile(path, text);
     return true;
   }
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));

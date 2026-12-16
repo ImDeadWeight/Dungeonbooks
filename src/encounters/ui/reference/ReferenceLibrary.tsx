@@ -1,6 +1,6 @@
 /**
- * @file The Spells & Features window: every spell (cantrips included) and
- * class feature of a format, built-in and custom, with search and filters.
+ * @file The Spells & Features window: every spell (cantrips included),
+ * class feature and species trait of a format, built-in and custom, with search and filters.
  * It doubles as the quick lookup: it opens (Ctrl+K) with the search box
  * focused, and Enter opens the best match. Custom entries can be created,
  * edited and deleted here, like custom conditions.
@@ -13,7 +13,7 @@ import { Select } from 'campaign-link/ui/common/Select';
 import type { Id } from '../../domain/ids';
 import { classNames, searchReference } from '../../domain/reference/search';
 import { hasSrdReference } from '../../domain/reference/srd';
-import { MAX_SPELL_LEVEL, nameKey, spellLevelLabel, type ReferenceEntry, type ReferenceKind } from '../../domain/reference/types';
+import { KIND_NAMES, MAX_SPELL_LEVEL, nameKey, spellLevelLabel, type ReferenceEntry, type ReferenceKind } from '../../domain/reference/types';
 import { useLibrary } from '../../state/libraryStore';
 import { useFormatReference, useReference } from '../../state/referenceStore';
 import { useUi } from '../../state/uiStore';
@@ -21,6 +21,13 @@ import { confirmThen } from '../common/ConfirmDialog';
 import { Modal } from '../../../ui/Modal';
 import { entrySubtitle, ReferenceEntryView } from './ReferenceEntryView';
 import './reference.css';
+
+/** Per tab: its label, its list's plural, the New button and the search box's hint. */
+const TABS: { kind: ReferenceKind; label: string; plural: string; newLabel: string; placeholder: string }[] = [
+  { kind: 'spell', label: 'Spells', plural: 'spells', newLabel: 'New spell', placeholder: 'Find a spell or cantrip…' },
+  { kind: 'feature', label: 'Class features', plural: 'class features', newLabel: 'New feature', placeholder: 'Find a class feature…' },
+  { kind: 'trait', label: 'Species traits', plural: 'species traits', newLabel: 'New trait', placeholder: 'Find a species or racial trait…' },
+];
 
 /** What the window showed last time, so it reopens where the user left it. */
 let last: { formatId: FormatId; kind: ReferenceKind } = { formatId: 'dnd5e', kind: 'spell' };
@@ -36,7 +43,7 @@ function startFormat(asked?: FormatId): FormatId {
 /** Asks before deleting one of the user's entries. */
 export function confirmDeleteEntry(e: ReferenceEntry) {
   confirmThen(
-    `Delete the custom ${e.kind === 'spell' ? 'spell' : 'class feature'} "${e.name}"?`,
+    `Delete the custom ${KIND_NAMES[e.kind]} "${e.name}"?`,
     'Delete',
     () => useReference.getState().deleteCustom(e.id),
   );
@@ -81,7 +88,8 @@ export function ReferenceLibrary({ formatId: askedFormat, kind: askedKind }: { f
   last = { formatId, kind };
 
   const ref = useFormatReference(formatId);
-  const entries = kind === 'spell' ? ref.spells : ref.features;
+  const entries = kind === 'spell' ? ref.spells : kind === 'trait' ? ref.traits : ref.features;
+  const tab = TABS.find((t) => t.kind === kind)!;
   const classes = useMemo(() => classNames(entries), [entries]);
   const shown = useMemo(
     () => searchReference(entries, { query, level: kind === 'spell' ? level : null, className }),
@@ -118,16 +126,15 @@ export function ReferenceLibrary({ formatId: askedFormat, kind: askedKind }: { f
             onChange={setFormatId}
           />
           <div className="segmented" role="tablist">
-            <button role="tab" aria-selected={kind === 'spell'} className={kind === 'spell' ? 'selected' : ''} onClick={() => setKind('spell')}>
-              Spells <span className="muted">{ref.spells.length}</span>
-            </button>
-            <button role="tab" aria-selected={kind === 'feature'} className={kind === 'feature' ? 'selected' : ''} onClick={() => setKind('feature')}>
-              Class features <span className="muted">{ref.features.length}</span>
-            </button>
+            {TABS.map((t) => (
+              <button key={t.kind} role="tab" aria-selected={kind === t.kind} className={kind === t.kind ? 'selected' : ''} onClick={() => setKind(t.kind)}>
+                {t.label} <span className="muted">{(t.kind === 'spell' ? ref.spells : t.kind === 'trait' ? ref.traits : ref.features).length}</span>
+              </button>
+            ))}
           </div>
           <span className="spacer" />
           <button className="primary" onClick={() => openModal({ type: 'editReference', entryId: null, formatId, kind })}>
-            <Plus size={16} /> {kind === 'spell' ? 'New spell' : 'New feature'}
+            <Plus size={16} /> {tab.newLabel}
           </button>
         </div>
         <div className="row reference-controls">
@@ -136,7 +143,7 @@ export function ReferenceLibrary({ formatId: askedFormat, kind: askedKind }: { f
             <input
               autoFocus
               value={query}
-              placeholder={kind === 'spell' ? 'Find a spell or cantrip…' : 'Find a class feature…'}
+              placeholder={tab.placeholder}
               onChange={(e) => search(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && shown[0]) setOpenId(openId === shown[0].id ? '' : shown[0].id);
@@ -153,8 +160,8 @@ export function ReferenceLibrary({ formatId: askedFormat, kind: askedKind }: { f
           )}
           <Select<string>
             value={className ?? ''}
-            title="Class"
-            options={[{ value: '', label: 'Any class' }, ...classes.map((c) => ({ value: c, label: c }))]}
+            title={kind === 'trait' ? 'Species' : 'Class'}
+            options={[{ value: '', label: kind === 'trait' ? 'Any species' : 'Any class' }, ...classes.map((c) => ({ value: c, label: c }))]}
             onChange={(v) => setClassName(v || null)}
           />
         </div>
@@ -164,7 +171,7 @@ export function ReferenceLibrary({ formatId: askedFormat, kind: askedKind }: { f
         ) : shown.length === 0 ? (
           <p className="muted">
             {entries.length === 0
-              ? `${getFormat(formatId).name} has no built-in ${kind === 'spell' ? 'spells' : 'class features'}. Add your own with ${kind === 'spell' ? 'New spell' : 'New feature'}.`
+              ? `${getFormat(formatId).name} has no built-in ${tab.plural}. Add your own with ${tab.newLabel}.`
               : 'Nothing matches.'}
           </p>
         ) : (
