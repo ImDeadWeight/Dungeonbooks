@@ -349,8 +349,9 @@ jobs:
             echo
             echo "## Downloads"
             echo
-            echo "Installed copies on Windows and macOS offer this update on their own (a notice at the bottom left, or"
-            echo "**Settings → Updates**). To install by hand:"
+            echo "Installed copies offer this update on their own (a notice at the bottom left, or **Settings → Updates**):"
+            echo "on Windows and macOS they install it and restart; on Android and ChromeOS, Android asks to install it. To"
+            echo "install by hand:"
             echo
             echo "- **Windows**: the \`_x64-setup.exe\`."
             echo "- **macOS**: the universal \`.dmg\` (Apple silicon and Intel, macOS 11 or later). Open it and drag Dungeon"
@@ -359,7 +360,8 @@ jobs:
             echo "- **Android and ChromeOS**: the \`_universal.apk\` (ARM and x86_64, Android 7 or later). Open it on the"
             echo "  phone or tablet and allow installing from that app when asked. On a Chromebook, turn on **Settings →"
             echo "  About ChromeOS → Developers → Linux → Develop Android apps**, then \`adb install\` it from the Linux"
-            echo "  terminal. To update, install the newer APK over the old one; your campaigns stay."
+            echo "  terminal. Copies from before 0.3.4 don't offer updates: install this APK over the old one by hand, once;"
+            echo "  your campaigns stay."
             echo
             echo "The other files (\`.app.tar.gz\`, \`.sig\`, \`latest.json\`) are what installed copies download to update."
             echo

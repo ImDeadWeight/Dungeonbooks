@@ -85,7 +85,10 @@ for Allow or Skip unless allowed for the whole chat, and shows Undo once made. C
 
 **Updates.** The desktop app checks GitHub Releases for a new version a few seconds after it starts and, when one is
 out, offers **Update and restart** in a notice at the bottom left; **Settings → Updates** shows the version and checks
-on request. Android updates by installing the new APK.
+on request. The Android app (phones, tablets and Chromebooks) checks the same release and offers **Update**: it
+downloads that release's APK and hands it to Android, which asks before installing it over the app (the first time,
+Android also asks to let Dungeon Books install apps). Android only installs an APK signed with the same key as the
+installed app, and the app only downloads this repository's release APKs (`src-tauri/src/apk_url.rs`).
 
 Built with Tauri 2 + React + TypeScript, from the Encounters and Lorekeeper code; the shared game formats and catalogue
 formats still come from the [campaign-link](https://github.com/ImDeadWeight/campaign-link) package.
@@ -182,7 +185,12 @@ would lose:
 - `app/build.gradle.kts` signs release builds with the key in `../keystore.properties`, and lets release builds use
   plain http (`usesCleartextTraffic`) for the Assistant's model servers on the local network.
 - `AndroidManifest.xml`, for ChromeOS: a touchscreen isn't required, the window is resizable and opens at 1280×800, and
-  attaching a keyboard or mouse doesn't restart the app.
+  attaching a keyboard or mouse doesn't restart the app. For updates it asks for `REQUEST_INSTALL_PACKAGES`.
+- `app/src/main/java/com/dungeonbooks/app/ApkUpdatePlugin.kt` downloads and installs updates (called from
+  `src-tauri/src/apk_update.rs`).
+
+Pull requests that change `src-tauri/` also build a debug APK (`.github/workflows/android.yml`), so the Android side is
+compiled before it reaches main.
 
 Input is keyed on the device, not the platform (`src/*/styles/touch.css`): a mouse or trackpad gets the desktop look
 and a finger gets bigger tap targets, so a Chromebook switches as it folds into tablet mode. Controls that only show on

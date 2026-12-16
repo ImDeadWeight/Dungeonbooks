@@ -1,8 +1,8 @@
 /**
- * @file Settings → Updates (desktop app): this copy's version, a check on
- * request, and installing a version found.
+ * @file Settings → Updates (desktop and Android apps): this copy's version, a
+ * check on request, and installing a version found.
  */
-import { checkForUpdates, installUpdate, useUpdates, type UpdateStatus } from './updateStore';
+import { checkForUpdates, installLabel, installUpdate, isAndroidApp, useUpdates, type UpdateStatus } from './updateStore';
 import './updates.css';
 
 /** What the last check found, in a line. */
@@ -24,12 +24,16 @@ export function UpdatesSection() {
       <h3>Version</h3>
       <p className="muted">
         You have Dungeon Books {current ?? '…'}. It checks for a new version each time it starts, and asks before
-        installing one; the app restarts into the new version, and your campaigns stay as they are.
+        installing one;{' '}
+        {isAndroidApp()
+          ? 'Android asks too, the first time for permission to install apps, then each time to install the update. '
+          : 'the app restarts into the new version, '}
+        and your campaigns stay as they are.
       </p>
       <div className="updates-actions">
         {status === 'available' || status === 'installing' ? (
           <button className="primary" disabled={busy} onClick={() => void installUpdate()}>
-            {status === 'installing' && progress !== null ? `Downloading: ${Math.round(progress * 100)}%` : 'Update and restart'}
+            {status === 'installing' && progress !== null ? `Downloading: ${Math.round(progress * 100)}%` : installLabel()}
           </button>
         ) : (
           <button disabled={busy} onClick={() => void checkForUpdates()}>

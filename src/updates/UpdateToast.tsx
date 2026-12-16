@@ -4,7 +4,7 @@
  * installing, and what went wrong if it fails.
  */
 import { X } from 'lucide-react';
-import { dismissUpdate, installUpdate, useUpdates } from './updateStore';
+import { dismissUpdate, installLabel, installUpdate, useUpdates } from './updateStore';
 import './updates.css';
 
 export function UpdateToast() {
@@ -21,7 +21,7 @@ export function UpdateToast() {
       {!installing && (
         <>
           <button className="primary" onClick={() => void installUpdate()}>
-            {error ? 'Try again' : 'Update and restart'}
+            {error ? 'Try again' : installLabel()}
           </button>
           <button className="icon" title="Not now" onClick={dismissUpdate}>
             <X size={15} />

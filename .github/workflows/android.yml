@@ -1,0 +1,61 @@
+# Builds the Android app (a debug APK, unsigned by the release key) for pull requests that change the native
+# side, so Kotlin, the Android manifest and the Rust code for Android are compiled before they reach main. The
+# signed APK is only built by the release workflow. Nothing is uploaded or published.
+name: Android build
+
+on:
+  pull_request:
+    paths:
+      - 'src-tauri/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: 22
+
+jobs:
+  apk:
+    name: Debug APK
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The lockfile names campaign-link by an ssh URL; the repo is public, so fetch it over https.
+      - run: git config --global url."https://github.com/".insteadOf ssh://git@github.com/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      # The same platform and NDK as the release workflow's Android job.
+      - name: Android SDK packages
+        env:
+          PLATFORM: platforms;android-37.0
+          NDK: 29.0.14206865
+        run: |
+          set -euo pipefail
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          (yes || true) | "$sdkmanager" --licenses >/dev/null
+          "$sdkmanager" --install "$PLATFORM" "ndk;$NDK" >/dev/null
+          test -d "$ANDROID_HOME/ndk/$NDK" || { echo "::error::NDK $NDK didn't install"; exit 1; }
+          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK" >> "$GITHUB_ENV"
+      # One target is enough to compile everything; x86_64 is the emulator's.
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: android-debug
+      - name: Build
+        run: npm run tauri android build -- --apk --debug --target x86_64
