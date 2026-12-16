@@ -7,6 +7,7 @@
 import { create } from 'zustand';
 import { createDocuments } from '../../storage/documents';
 import { getJson, request } from '../models/http';
+import { sameAddress } from '../models/redstartAddress';
 import type { Connection, ConnectionKind } from '../models/types';
 
 /** The assistant's documents: settings and chats. */
@@ -41,6 +42,11 @@ interface SettingsState extends Settings {
   /** Adds a connection (replacing one at the same address and kind) and makes it current. */
   connect(connection: Omit<Connection, 'id'>): Connection;
   remove(id: string): void;
+  /**
+   * Moves connections of a kind from one address to another (a Redstart Nest that now serves HTTPS), keeping their
+   * sign-in and model. One already at the new address wins.
+   */
+  moveAddress(kind: ConnectionKind, from: string, to: string): void;
   /** Makes a connection current, optionally choosing its model. */
   use(id: string, model?: string): void;
   setChatPermission(tool: string, permission: ChatPermission): void;
@@ -71,6 +77,24 @@ export const useAssistantSettings = create<SettingsState>((set, get) => ({
     set((s) => {
       const connections = s.connections.filter((c) => c.id !== id);
       return { connections, currentId: s.currentId === id ? (connections[0]?.id ?? null) : s.currentId };
+    });
+  },
+
+  moveAddress(kind, from, to) {
+    set((s) => {
+      const moving = s.connections.filter((c) => c.kind === kind && sameAddress(c.baseUrl, from));
+      if (!moving.length || sameAddress(from, to)) return {};
+      const already = s.connections.find((c) => c.kind === kind && sameAddress(c.baseUrl, to));
+      const host = new URL(to).hostname;
+      const connections = s.connections.flatMap((c) => {
+        if (!moving.includes(c)) return [c];
+        if (already) return [];
+        // Its name said where it was ("Redstart at 192.168.1.20"); a found server's name ("Redstart on …") stays.
+        const name = c.name.startsWith('Redstart at ') ? `Redstart at ${host}` : c.name;
+        return [{ ...c, baseUrl: to, name }];
+      });
+      const currentGone = !connections.some((c) => c.id === s.currentId);
+      return { connections, currentId: currentGone ? (already?.id ?? connections[0]?.id ?? null) : s.currentId };
     });
   },
 

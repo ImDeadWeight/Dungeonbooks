@@ -9,8 +9,18 @@ import { useEffect, useState } from 'react';
 import { isMobile } from '../../platform';
 import { API_BASE_URLS, redstartNeedsSignIn, signInToRedstart, useAssistantSettings } from '../chat/settings';
 import { listModels } from '../models/clients';
-import { detectLocal, detectNetwork, type FoundServer } from '../models/detect';
+import { detectLocal, detectNetwork, findRedstartAt, type FoundServer } from '../models/detect';
+import { sameAddress } from '../models/redstartAddress';
 import type { Connection, ConnectionKind } from '../models/types';
+
+/**
+ * Moves connections saved at a Nest's old plain address to the HTTPS one it serves now (the plain one only redirects,
+ * and loses the sign-in on the way), then returns the servers as found.
+ */
+function movedServers(servers: FoundServer[]): FoundServer[] {
+  for (const s of servers) if (s.plainUrl) useAssistantSettings.getState().moveAddress(s.kind, s.plainUrl, s.baseUrl);
+  return servers;
+}
 
 /** Connects, then picks the server's first model unless one was chosen before. */
 async function connectTo(fields: Omit<Connection, 'id'>): Promise<Connection> {
@@ -58,7 +68,7 @@ function RedstartSignIn({ server, onDone }: { server: FoundServer; onDone: () =>
 
 /** A found server with its Connect button. */
 function FoundRow({ server }: { server: FoundServer }) {
-  const connected = useAssistantSettings((s) => s.connections.some((c) => c.baseUrl === server.baseUrl && c.kind === server.kind));
+  const connected = useAssistantSettings((s) => s.connections.some((c) => c.kind === server.kind && sameAddress(c.baseUrl, server.baseUrl)));
   const [signingIn, setSigningIn] = useState(false);
   const noModel = server.kind === 'redstart' && server.name.endsWith('(no model running)');
   const connect = () => {
@@ -123,6 +133,11 @@ function AddByAddress() {
     setError(null);
     let baseUrl = address.trim().replace(/\/+$/, '').replace(/\/v1$/, '');
     if (!/^https?:\/\//.test(baseUrl)) baseUrl = `http://${baseUrl}`;
+    // A Nest typed by its plain address may serve HTTPS at a name instead; its beacon says where.
+    if (kind === 'redstart' && baseUrl.startsWith('http://')) {
+      const found = await findRedstartAt(new URL(baseUrl).hostname, 1500).catch(() => null);
+      if (found && !sameAddress(found.baseUrl, found.plainUrl)) baseUrl = found.baseUrl;
+    }
     const name = `${kind === 'redstart' ? 'Redstart' : 'Server'} at ${baseUrl.replace(/^https?:\/\//, '')}`;
     if (kind === 'redstart' && !key.trim() && (await redstartNeedsSignIn(baseUrl))) {
       setServer({ kind, name, baseUrl, models: [], needsSignIn: true });
@@ -189,12 +204,12 @@ export function ModelsView({ done, back }: { done: () => void; back?: () => void
 
   const searchLocal = async () => {
     setBusy('local');
-    setLocal(await detectLocal());
+    setLocal(movedServers(await detectLocal()));
     setBusy(null);
   };
   const searchNetwork = async () => {
     setBusy('network');
-    setNetwork(await detectNetwork());
+    setNetwork(movedServers(await detectNetwork()));
     setBusy(null);
   };
   // Look on this computer straight away; a phone has no runners of its own, so it looks around the network instead.

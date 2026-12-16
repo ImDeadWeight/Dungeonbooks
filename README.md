@@ -80,7 +80,9 @@ the dialog gives the setup to paste:
 servers to connect to: Ollama, LM Studio, llama.cpp, Jan, KoboldCpp, text-generation-webui, vLLM and Redstart Nest on
 this computer (by their usual ports), and on the local network Redstart Nest (by its beacon on port 8765) and Ollama or
 LM Studio shared to the network; a phone looks on the network. Servers can also be added by address, and Claude or GPT
-used with an Anthropic or OpenAI API key (paid per use). Reading and searching happen straight away; each change waits
+used with an Anthropic or OpenAI API key (paid per use). A Nest serving HTTPS is reached at its `https://` name
+(the beacon's `origin`), but only when that name resolves to the machine that answered, as Nest's connector contract
+asks; a connection saved at its old plain address moves there, sign-in and all, the next time Models finds it. Reading and searching happen straight away; each change waits
 for Allow or Skip unless allowed for the whole chat, and shows Undo once made. Chats, connections and keys are saved on the device.
 
 **Updates.** The desktop app checks GitHub Releases for a new version a few seconds after it starts and, when one is
