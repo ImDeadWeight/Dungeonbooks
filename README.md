@@ -25,6 +25,16 @@ allies); until an encounter has PCs, the campaign's usual party (in its settings
 `public/compendium/`, built by `npx vite-node scripts/compendium/build.ts -- <folder>` from the 5e-bits data; the
 licence notices are in [NOTICE.md](NOTICE.md).
 
+**Spells and class features.** **Spells** in the Encounters top bar, or **Ctrl+K** (Cmd+K on a Mac) anywhere in the
+tab, opens a quick reference: every SRD spell, cantrips included, and every SRD class and subclass feature, for 5e
+(2014: SRD 5.1) and 5e (2024: SRD 5.2.1). Search by name (or rules text), filter by spell level and class, and open a
+row for its full text. **New spell** and **New feature** add your own, per game system, like custom conditions;
+they are shared by every campaign and travel in full backups. In a stat block, trait and action names that are a spell
+or class feature (Evasion, Fireball) and the spells in a Spellcasting entry are links that open the entry in a popup;
+elsewhere in the text only spell names that can't be ordinary words link ("magic missile", "casts Shield"). The
+entries live in `public/reference/`, built by `npx vite-node scripts/reference/build.ts -- <folder>` from the 5e-bits
+data.
+
 **Linking notes.** Mentions of another page's title or aliases (the page's **Also called** field, comma-separated)
 get a dotted underline and a link button; plurals count ("Veilstrands"). The first time a page's exact name is typed
 on a page it links by itself once a space or punctuation follows; **Backspace** straight after takes the link off.
@@ -242,7 +252,8 @@ Saved as JSON under `%APPDATA%\com.dungeonbooks.app\data\`:
 - `assistant\`: `settings.json` (connected model servers, with their keys or sign-in tokens), `chats.json`.
 - `shared\`: `campaigns.json` (every campaign's name and default format, and which is open), `view.json` (which tab
   was showing), `copied-from-old-apps.json`.
-- `encounters\`: `library.json` (every campaign's areas and encounters), `characters.json`, `conditions.json`.
+- `encounters\`: `library.json` (every campaign's areas and encounters), `characters.json`, `conditions.json`,
+  `reference.json` (custom spells and class features).
 - `lorekeeper\`: `notebook-<campaign id>.json` (a campaign's notes), `view.json` (folded folders per campaign),
   `ai-changes-<campaign id>.json` (the last 100 AI changes, for undo), `images\<campaign id>\` (pictures, named by
   content hash; ones nothing uses are deleted when the campaign opens).

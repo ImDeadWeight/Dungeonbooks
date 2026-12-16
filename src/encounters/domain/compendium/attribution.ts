@@ -17,3 +17,7 @@ export const SRD_5_2_1_NOTICE =
 
 /** Where the creature data came from (MIT licensed). */
 export const FIVE_E_BITS_NOTICE = 'Creature data converted from the 5e-bits 5e-database (MIT License, Copyright (c) 2018-2020 Adrian Padua, Christopher Ward).';
+
+/** Where the spell and class feature data came from (MIT licensed). */
+export const FIVE_E_BITS_REFERENCE_NOTICE =
+  'Spell and class feature data converted from the 5e-bits 5e-database (MIT License, Copyright (c) 2018-2020 Adrian Padua, Christopher Ward).';

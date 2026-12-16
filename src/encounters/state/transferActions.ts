@@ -18,14 +18,15 @@ import { saveFile } from '../../transfer/files';
 import { useCharacters } from './characterStore';
 import { useCombatHistory } from './combatStore';
 import { useLibrary } from './libraryStore';
+import { useReference } from './referenceStore';
 import { useUi } from './uiStore';
 
-/** A snapshot of the campaigns and everything in the library and character stores. */
+/** A snapshot of the campaigns and everything in the library, character and reference stores. */
 export function currentAppData(): AppData {
   const { campaigns } = useCampaigns.getState();
   const { areas, encounters } = useLibrary.getState();
   const { templates, tags, customConditions } = useCharacters.getState();
-  return { campaigns, areas, encounters, templates, tags, customConditions };
+  return { campaigns, areas, encounters, templates, tags, customConditions, customReference: useReference.getState().custom };
 }
 
 /** A readable message from any thrown value. */
@@ -88,6 +89,7 @@ export function storeImport(data: AppData, plan: ImportPlan, resolutions: Record
   mergeImportedCampaigns(data.campaigns);
   useLibrary.getState().replaceAll({ areas: data.areas, encounters: data.encounters });
   useCharacters.getState().replaceAll({ templates: data.templates, tags: data.tags, customConditions: data.customConditions });
+  useReference.getState().replaceCustom(data.customReference);
   // Undo history for overwritten encounters would restore pre-import state; drop it.
   for (const item of plan.items) {
     if (item.type === 'encounter' && resolutions[item.key] === 'theirs') useCombatHistory.getState().clear(item.id);
